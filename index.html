@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Life Bloom</title><link rel="stylesheet" href="./src/style.css"></head>
+<body><main>
+<header><p>康复训练 · 开发原型</p><h1>Life Bloom</h1></header>
+<p class="notice">仅供开发测试。角度为实验估算。训练应遵循个体化医嘱，明显疼痛或不适时立即停止。</p>
+<nav class="mode-switch" aria-label="测试入口"><button id="demo" aria-pressed="false">动作示范</button><button id="sim" aria-pressed="false">模拟训练</button><button id="real" aria-pressed="false">真实摄像头测试</button></nav>
+<section id="session" hidden>
+<h2 id="mode"></h2>
+<div class="training-view">
+<div class="stage">
+<canvas id="flower" width="640" height="482" role="img" aria-label="真实花朵开合画面"></canvas>
+<div id="preview" hidden><video id="camera" autoplay muted playsinline aria-label="实时摄像头"></video><canvas id="skeleton" aria-hidden="true"></canvas></div>
+</div>
+<div class="live-stats">
+<div><span id="time-label">本次时长</span><strong id="elapsed">00:00</strong></div>
+<div><span>完成次数</span><strong id="repetitions">0 次</strong></div>
+<div><span>当前阶段</span><strong id="phase">—</strong></div>
+<div><span>剩余时间</span><strong id="phase-left">—</strong></div>
+</div>
+</div>
+<p id="flower-error" role="status"></p>
+<button id="flower-retry" hidden>重试加载花朵</button>
+<div class="readout"><strong id="angle">—</strong><span id="counter" hidden></span></div>
+<p id="status" role="status"></p>
+<div id="demo-controls" hidden>
+<canvas id="demo-figure" width="640" height="215" role="img" aria-label="侧面示意：仰卧时一条腿平放，另一条腿伸直抬高"></canvas>
+<ol id="demo-stages" class="demo-stages"></ol>
+</div>
+<div id="camera-controls" hidden>
+<label>训练侧 <select id="side"><option value="left">左腿</option><option value="right">右腿</option></select></label>
+<label>摄像头 <select id="camera-side"><option value="environment">仅后置</option><option value="user" selected>优先前置 / 电脑</option></select></label>
+<p id="camera-source" role="status"></p>
+<button id="start">开启摄像头</button> <button id="zero" disabled>重新校准</button>
+<label>训练目标 <select id="real-target"><option value="30">30°</option><option value="35">35°</option><option value="40">40°</option><option value="45" selected>45°</option></select></label>
+<label>保持时间 <input id="real-hold" type="number" min="1" max="60" value="5" inputmode="numeric"> 秒</label>
+</div>
+<div id="sim-controls" hidden>
+<label>模拟抬腿角度 <input id="slider" type="range" min="0" max="45" value="0"></label>
+<label>目标角度 <input id="target" type="number" min="30" max="45" value="45" inputmode="numeric"> °</label>
+<label>保持时间 <input id="hold" type="number" min="1" max="60" value="5" inputmode="numeric"> 秒</label>
+<label>本次计划 <select id="group-goal"><option value="1">1 组</option><option value="2">2 组</option><option value="3">3 组</option></select></label>
+<p>左腿、右腿各完成一次算一轮，10 轮算一组。</p>
+</div>
+<div class="session-actions">
+<button id="demo-play" hidden disabled>播放示范</button>
+<button id="pause" hidden>暂停模拟</button>
+<button id="real-toggle" hidden disabled>开始计时</button>
+<button id="stop">结束测试</button>
+</div>
+</section>
+<details><summary>动作指导</summary><p>技术测试时，仰卧并将手机握在胸腹部上方，后置摄像头朝向双腿。先平放双腿，让双侧髋、膝、踝完整入镜。校准完成后，保持参考腿平放，缓慢移动测试侧。请在安全、无疼痛的活动范围内测试。</p></details>
+<details><summary>锻炼注意事项</summary><ul>
+<li>膝盖伸直，臀部贴床，避免抬臀、扭腰。</li>
+<li>缓慢抬起、平稳保持、缓慢放下。放回后再换腿。</li>
+<li>保持自然呼吸，避免屏气。</li>
+<li>循序渐进，量力而行，避免自行增加角度和次数。</li>
+<li>保护伤口及管路，避免牵拉。</li>
+<li>握稳手机，避免抬头、扭身和手机掉落。</li>
+<li>达到目标角度后保持即可。训练角度、保持时间、组数和频次遵循个体化医嘱。</li>
+<li>每日 3 次可作为计划参考，每次组数由医嘱决定。若医嘱只要求练一侧，请按医嘱执行，左右交替流程当前用于模拟。</li>
+<li>出现明显疼痛或不适时立即停止。当前版本仅供开发测试。</li>
+</ul></details>
+<aside class="safety-note" aria-labelledby="safety-title">
+<h2 id="safety-title">安全提醒</h2>
+<p>出现疼痛加重、头晕或下肢异常肿痛时，立即停止训练并告知医护人员。<strong>如突发胸痛或呼吸困难，立即呼救。</strong></p>
+<p>本程序仅供开发测试，专业医疗指导以医护人员的个体化医嘱为准。</p>
+</aside>
+<details><summary>本地模拟记录</summary><p id="record-status"></p><ul id="records"></ul></details>
+<details><summary>本地摄像头训练记录</summary><p id="real-record-total"></p><ul id="real-records"></ul></details>
+<details id="debug" hidden><summary>开发者调试</summary><button id="orientation">读取手机姿态</button><pre id="diagnostics"></pre></details>
+</main><script type="module" src="./src/app.mjs"></script></body></html>
+
