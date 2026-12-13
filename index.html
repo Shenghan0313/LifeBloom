@@ -6,6 +6,12 @@
 <nav class="mode-switch" aria-label="测试入口"><button id="demo" aria-pressed="false">动作示范</button><button id="sim" aria-pressed="false">模拟训练</button><button id="real" aria-pressed="false">真实摄像头测试</button></nav>
 <section id="session" hidden>
 <h2 id="mode"></h2>
+<div id="camera-entry" hidden>
+<p>先开启摄像头，让双侧髋、膝、踝入镜并平放双腿。校准后，花朵会随估算角度开合；点「开始计时」后才记录时长和次数。</p>
+<label>摄像头 <select id="camera-side"><option value="environment">仅后置</option><option value="user" selected>优先前置 / 电脑</option></select></label>
+<button id="start">开启摄像头</button> <button id="switch-camera" hidden>切换摄像头</button>
+<p id="camera-source" role="status"></p>
+</div>
 <div class="training-view">
 <div class="stage">
 <canvas id="flower" width="640" height="482" role="img" aria-label="真实花朵开合画面"></canvas>
@@ -28,9 +34,7 @@
 </div>
 <div id="camera-controls" hidden>
 <label>训练侧 <select id="side"><option value="left">左腿</option><option value="right">右腿</option></select></label>
-<label>摄像头 <select id="camera-side"><option value="environment">仅后置</option><option value="user" selected>优先前置 / 电脑</option></select></label>
-<p id="camera-source" role="status"></p>
-<button id="start">开启摄像头</button> <button id="zero" disabled>重新校准</button>
+<button id="zero" disabled>重新校准</button>
 <label>训练目标 <select id="real-target"><option value="30">30°</option><option value="35">35°</option><option value="40">40°</option><option value="45" selected>45°</option></select></label>
 <label>保持时间 <input id="real-hold" type="number" min="1" max="60" value="5" inputmode="numeric"> 秒</label>
 </div>

@@ -171,6 +171,7 @@ function stopCamera() {
   model = undefined;
   el('preview').hidden = true;
   el('start').disabled = false;
+  el('switch-camera').hidden = true;
   el('zero').disabled = true;
   el('real-toggle').disabled = true;
   el('camera-side').disabled = false;
@@ -187,6 +188,7 @@ function selectMode(next) {
   for (const name of ['demo','sim','real']) el(name).setAttribute('aria-pressed',String(name===next));
   el('session').hidden = !next;
   el('camera-controls').hidden = next !== 'real';
+  el('camera-entry').hidden = next !== 'real';
   el('sim-controls').hidden = next !== 'sim';
   el('demo-controls').hidden = next !== 'demo';
   el('demo-play').hidden = next !== 'demo';
@@ -217,6 +219,10 @@ function selectMode(next) {
     frame = requestAnimationFrame(simulate);
   }
   if (next === 'real') {
+    const handheld = navigator.userAgentData?.mobile ||
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+    el('camera-side').value = handheld ? 'environment' : 'user';
     exercise = new CameraExercise();
     exerciseStarted = null;
     exercising = false;
@@ -366,6 +372,7 @@ function simulate(time) {
 function resetCalibration() {
   samples = [];
   baseline = undefined;
+  seekFlower(0);
   invalidate('请将双腿完整入镜并平放，稳定约 1 秒。');
 }
 el('side').onchange = resetCalibration;
@@ -387,6 +394,7 @@ function invalidate(reason) {
   samples = [];
   el('angle').textContent = '—';
   if (mode==='real' && exercise) {
+    el('real-toggle').disabled = !exercising;
     exercise.update(null,performance.now());
     showStats(exercise.elapsed,exercise.count,exercising ? '等待可靠识别' : exerciseStarted ? '已暂停' : '待开始');
   }
@@ -423,6 +431,7 @@ function overlay(points) {
 function processPose(image,world,time) {
   const metrics = measure(world,el('side').value,image,baseline?.sign);
   let reason = metrics.error;
+  if (!image?.length) reason = '未检测到人体。请确认预览有画面，先让髋部和双腿完整入镜。';
   let raw;
   if (!reason && !baseline) {
     if (metrics.angleBetween > 12 || Math.min(metrics.kneeAngle,metrics.refKneeAngle)<165) {
@@ -460,7 +469,9 @@ function processPose(image,world,time) {
           phase==='放下' ? '保持完成，请缓慢放下。' :
           phase==='保持' ? '已达目标，请保持。' : '缓慢抬高至目标角度。');
       } else {
-        tell(exerciseStarted ? '计时已暂停。' : '校准完成，可以开始计时。');
+        if (!exerciseStarted) seekFlower(Math.max(0,filtered),Number(el('real-target').value));
+        showStats(exercise.elapsed,exercise.count,exerciseStarted ? '已暂停' : '已校准');
+        tell(exerciseStarted ? '计时已暂停。' : '校准完成。可先抬腿看花朵开合，点「开始计时」后记录次数。');
       }
     }
   }
@@ -502,7 +513,10 @@ async function startCamera() {
     if (selected === 'environment' && track.getSettings().facingMode === 'user') {
       throw Error('浏览器返回了前置摄像头，请按设备名称选择后置摄像头。');
     }
-    el('camera-source').textContent = `当前输入：${track.label || '未命名摄像头'}。若小窗口只有摄像头图标，结束测试后可切换设备。`;
+    const facing = track.getSettings().facingMode;
+    const lens = facing==='environment' ? '后置' : facing==='user' ? '前置' : selected==='environment' ? '已请求后置' : '方向未知';
+    el('camera-source').textContent = `当前输入：${lens} · ${track.label || '未命名摄像头'}`;
+    el('switch-camera').hidden = false;
     navigator.mediaDevices.enumerateDevices().then(devices=>{
       if (attempt !== run) return;
       const picker = el('camera-side');
@@ -567,7 +581,9 @@ async function startCamera() {
   } catch (error) {
     if (attempt !== run) return;
     stopCamera();
-    invalidate(step==='模型' ? '模型加载失败。请先运行 install-model.cmd，再重试。' :
+    invalidate(step==='模型' ? (/\.github\.io$/i.test(location.hostname)
+      ? '识别模型未能加载。请用手机系统浏览器刷新重试，或切换网络。'
+      : '模型加载失败。请先运行 install-model.cmd，再重试。') :
       error.name==='NotAllowedError' ? '摄像头权限被拒绝，请在浏览器站点设置中允许摄像头。' :
       selected==='environment' && ['OverconstrainedError','NotFoundError'].includes(error.name)
         ? '浏览器没有找到可用的后置摄像头。若设备有后摄，可先用电脑选项开启，再从列表按设备名称选择。' :
@@ -576,6 +592,14 @@ async function startCamera() {
   }
 }
 el('start').onclick = startCamera;
+el('switch-camera').onclick = ()=>{
+  exercising = false;
+  stopCamera();
+  if (exerciseStarted) el('real-toggle').textContent = '继续计时';
+  resetCalibration();
+  tell('请在上方选择摄像头，再点「开启摄像头」。换镜头后需重新平放校准。');
+  el('camera-side').focus();
+};
 
 function readOrientation(event) {
   orientation = {alpha:event.alpha,beta:event.beta,gamma:event.gamma,absolute:event.absolute};
