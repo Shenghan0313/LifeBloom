@@ -75,10 +75,10 @@ export class PatchTracker {
     return true;
   }
 
-  match(frame,point) {
+  match(frame,point,radius=9) {
     let best, score = Infinity, distance = Infinity;
-    for (let y=point.y-9;y<=point.y+9;y++) {
-      for (let x=point.x-9;x<=point.x+9;x++) {
+    for (let y=point.y-radius;y<=point.y+radius;y++) {
+      for (let x=point.x-radius;x<=point.x+radius;x++) {
         const patch = this.patch(frame,x,y);
         if (!patch) continue;
         const difference = patch.reduce((sum,value,i)=>sum+Math.abs(value-point.values[i]),0)/patch.length;
@@ -97,7 +97,8 @@ export class PatchTracker {
   update(frame) {
     this.issue = null;
     if (this.points.length!==3) return null;
-    const found = this.points.map(point=>this.match(frame,point));
+    const found = this.points.map((point,index)=>
+      this.match(frame,point) ?? (index===0 ? this.match(frame,point,19) : null));
     const missing = found.findIndex(point=>!point);
     if (missing!==-1) {
       this.issue = missing+1;

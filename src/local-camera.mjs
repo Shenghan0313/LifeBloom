@@ -1,4 +1,4 @@
-import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=shared-frame';
+import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=leg-search';
 
 export function startLocalCamera({camera,el,reward,tell,showStats,exercise,running,pause,complete}) {
   const buffer = document.createElement('canvas');
@@ -130,7 +130,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
   el('zero').disabled = false;
   camera.addEventListener('click',mark);
   el('preview').classList.add('local-preview');
-  const timer = setInterval(update,100);
+  const timer = setInterval(update,50);
   return {reset,stop(){
     clearInterval(timer);
     camera.removeEventListener('click',mark);
