@@ -1,5 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
+import {startLocalCamera} from './local-camera.mjs';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -18,6 +19,7 @@ const flower = el('flower'), camera = el('camera'), canvas = el('skeleton');
 const rewardVideo = el('reward-video');
 const reward = new VideoReward(rewardVideo,()=>rewardMessage('无法自动播放。请重新选择可在本机播放的视频。'));
 let rewardUrl, restUntil = 0, trainingComplete = false;
+let localCamera;
 function rewardMessage(message) {
   if (el('reward-status').textContent!==message) el('reward-status').textContent = message;
 }
@@ -191,6 +193,9 @@ el('flower-retry').onclick = ()=>loadFlowerFrames(true);
 loadFlowerFrames();
 
 function stopCamera() {
+  localCamera?.stop();
+  localCamera = undefined;
+  el('tracking-mode').disabled = false;
   reward.update(false);
   run++;
   cancelAnimationFrame(frame);
@@ -415,7 +420,7 @@ function resetCalibration() {
   invalidate('请将双腿完整入镜并平放，稳定约 1 秒。');
 }
 el('side').onchange = resetCalibration;
-el('zero').onclick = resetCalibration;
+el('zero').onclick = ()=>localCamera ? localCamera.reset() : resetCalibration();
 el('real-target').onchange = el('real-hold').oninput = ()=>{
   reward.update(false);
   exercise?.update(null,performance.now());
@@ -564,6 +569,8 @@ async function startCamera() {
   const attempt = ++run;
   el('start').disabled = true;
   el('camera-side').disabled = true;
+  const simple = el('tracking-mode').value==='local';
+  el('tracking-mode').disabled = true;
   const selected = el('camera-side').value;
   let step = '摄像头';
   try {
@@ -606,6 +613,20 @@ async function startCamera() {
     await camera.play();
     if (attempt !== run) return;
     el('preview').hidden = false;
+    if (simple) {
+      localCamera = startLocalCamera({camera,el,reward,tell,showStats,exercise,
+        running:()=>exercising,
+        pause:()=>{if (exercising) el('real-toggle').click();},
+        complete:()=>{
+          trainingComplete = true;
+          exercising = false;
+          reward.update(false);
+          el('real-toggle').disabled = true;
+          el('real-toggle').textContent = '已完成';
+        },
+      });
+      return;
+    }
     step = '模型';
     tell('正在加载本地 MediaPipe 模型…');
     const {FilesetResolver,PoseLandmarker} = await import('../vendor/vision_bundle.mjs');
@@ -663,6 +684,15 @@ async function startCamera() {
   }
 }
 el('start').onclick = startCamera;
+const standardCameraGuidance = el('camera-guidance').textContent;
+el('tracking-mode').onchange = ()=>{
+  const simple = el('tracking-mode').value==='local';
+  el('camera-guidance').textContent = simple
+    ? '对准一条腿和床沿。开摄像头后，平放腿，依次点一个腿部纹理点和两个静止背景点。'
+    : standardCameraGuidance;
+  el('side').closest('label').hidden = simple;
+  el('real-target').closest('label').hidden = simple;
+};
 el('switch-camera').onclick = ()=>{
   exercising = false;
   stopCamera();

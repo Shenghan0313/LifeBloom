@@ -135,6 +135,8 @@ details{border:1px solid var(--line)}
 .safety-note{background:#fbede6;border-color:#e0b5a4}
 #reward-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101b17}
 #pose-status{position:relative;padding:3px 5px;background:#172e25;color:white;font-size:.72rem}
+#preview.local-preview{width:min(68%,260px)}
+#preview.local-preview video{cursor:crosshair}
 #camera-controls input[type="file"]{display:block;max-width:100%;margin-top:4px}
 @media (max-width:480px){
   .hero{border-radius:17px}
