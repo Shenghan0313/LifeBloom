@@ -475,7 +475,7 @@ function overlay(points) {
 function processPose(image,world,time) {
   const metrics = measure(world,el('side').value,image,baseline?.sign);
   let reason = metrics.error;
-  if (!image?.length) reason = '未检测到人体。请确认预览有画面，先让髋部和双腿完整入镜。';
+  if (!image?.length) reason = '后续读数需要双侧髋、膝和踝。请将手机放稳，退远一点或从床侧取景，让两条腿和髋部同时入镜。';
   let raw;
   if (!reason && !baseline) {
     if (metrics.angleBetween > 12 || Math.min(metrics.kneeAngle,metrics.refKneeAngle)<165) {
