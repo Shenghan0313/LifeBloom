@@ -1,6 +1,6 @@
 import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=background-consensus';
 
-export function startLocalCamera({camera,el,reward,tell,showStats,exercise,running,pause,complete}) {
+export function startLocalCamera({camera,el,reward,tell,showStats,exercise,showFlower,running,pause,complete}) {
   const buffer = document.createElement('canvas');
   buffer.width = 160;
   buffer.height = Math.max(48,Math.round(160*camera.videoHeight/camera.videoWidth));
@@ -30,6 +30,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
   function reset() {
     pause();
     reward.update(false);
+    showFlower(0);
     tracker = new PatchTracker(buffer.width,buffer.height);
     cycle = null;
     lastGood = null;
@@ -73,6 +74,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
   }
   function interruption(issue) {
     reward.update(false);
+    showFlower(0);
     cycle = null;
     lastGood = null;
     badge.textContent = '追踪不稳';
@@ -109,7 +111,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
       if (now<restUntil) showStats(exercise.elapsed,exercise.count,'休息',(restUntil-now)/1000);
       if (!running() && recovered) {
         showStats(exercise.elapsed,exercise.count,'待开始');
-        tell('三个点已恢复追踪。请保持腿平放，点「开始计时」。');
+        tell('已恢复追踪。请保持腿平放，点「开始计时」。');
       }
       return;
     }
@@ -117,8 +119,9 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     cycle ??= new LocalMotionCycle({activation:.065,neutral:.025,holdMs});
     const previous = cycle.count;
     const result = cycle.update({time:now,displacement,reliable:true});
-    if (lastGood!==null && now-lastGood<=350 && result.phase!=='await-neutral') exercise.elapsed += now-lastGood;
-    lastGood = now;
+    if (lastGood!==null && now-lastGood<=350 && result.qualified) exercise.elapsed += now-lastGood;
+    lastGood = result.qualified ? now : null;
+    showFlower(result.phase==='await-neutral' ? 0 : Math.min(45,45*displacement/.065));
     reward.update(result.qualified);
     if (result.count>previous) {
       exercise.count++;

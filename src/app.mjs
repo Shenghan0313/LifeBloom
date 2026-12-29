@@ -1,6 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
-import {startLocalCamera} from './local-camera.mjs?v=background-consensus';
+import {startLocalCamera} from './local-camera.mjs?v=reward-layout';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -32,6 +32,7 @@ el('reward-file').onchange = event => {
   if (rewardUrl) URL.revokeObjectURL(rewardUrl);
   rewardUrl = URL.createObjectURL(file);
   rewardVideo.src = rewardUrl;
+  if (mode==='real') { rewardVideo.hidden = false; flower.hidden = true; }
   rewardMessage(file.name);
 };
 const flowerCanvas = flower.getContext('2d');
@@ -221,8 +222,10 @@ function selectMode(next) {
   if (mode==='real') saveCameraExercise();
   stopCamera();
   mode = next;
-  rewardVideo.hidden = next!=='real';
-  flower.hidden = next==='real';
+  rewardVideo.hidden = next!=='real' || !rewardUrl;
+  flower.hidden = !rewardVideo.hidden;
+  el('countdown-card').hidden = next==='real';
+  el('calibration-card').hidden = next!=='real';
   for (const name of ['demo','sim','real']) el(name).setAttribute('aria-pressed',String(name===next));
   el('session').hidden = !next;
   if (next) animateEntrance(el('session'), .24);
@@ -260,8 +263,7 @@ function selectMode(next) {
   if (next === 'real') {
     restUntil = 0;
     trainingComplete = false;
-    if (!rewardUrl) rewardVideo.src = './assets/flower-4-16.mp4';
-    else if (rewardVideo.readyState) rewardVideo.currentTime = 0;
+    if (rewardUrl && rewardVideo.readyState) rewardVideo.currentTime = 0;
     rewardMessage(rewardUrl ? el('reward-file').files[0]?.name || '本地视频' : '使用内置花朵视频');
     const handheld = navigator.userAgentData?.mobile ||
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
@@ -517,6 +519,7 @@ function processPose(image,world,time) {
         }
         const qualified = raw>=target && reliableAngle>=target;
         reward.update(qualified);
+        seekFlower(reliableAngle,target);
         el('pose-status').textContent = `${Math.round(reliableAngle)}° · ${qualified ? '达标' : '未达标'}`;
         const previousCount = exercise.count;
         const seconds = Math.min(60,Math.max(1,Number(el('real-hold').value)||5));
@@ -618,7 +621,7 @@ async function startCamera() {
     if (attempt !== run) return;
     el('preview').hidden = false;
     if (simple) {
-      localCamera = startLocalCamera({camera,el,reward,tell,showStats,exercise,
+      localCamera = startLocalCamera({camera,el,reward,tell,showStats,exercise,showFlower:seekFlower,
         running:()=>exercising,
         pause:()=>{if (exercising) el('real-toggle').click();},
         complete:()=>{

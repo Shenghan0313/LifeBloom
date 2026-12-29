@@ -154,3 +154,13 @@ details{border:1px solid var(--line)}
   .mode-switch button span{display:none}
   .training-view{gap:6px}
 }
+
+.training-view .stage{grid-column:1;grid-row:1}
+.training-view .live-stats{grid-column:2;grid-row:1 / span 2}
+.training-view #preview:not([hidden]){
+  position:relative;inset:auto;width:100%;max-width:none;grid-column:1;grid-row:2;
+}
+.training-view #camera{aspect-ratio:auto;max-height:280px;object-fit:contain}
+.training-view #skeleton{object-fit:contain}
+.training-view .stage:has(#reward-video:not([hidden])){min-height:160px}
+#calibration-card button{padding-inline:3px;width:100%;white-space:nowrap}
