@@ -1,6 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
-import {startLocalCamera} from './local-camera.mjs?v=tracking-recover';
+import {startLocalCamera} from './local-camera.mjs?v=foot-cycle';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -697,8 +697,9 @@ function isLocalTracking() {
 }
 function updateTrackingMode() {
   const simple = isLocalTracking();
+  el('real-hold').closest('label').hidden = simple;
   el('camera-guidance').textContent = simple
-    ? '腿平放并对准画面中央，左右留出固定背景。开启摄像头后自动校准。'
+    ? '脚平放并把袜子对准画面中央，两边留出床面。校准后，抬脚再放回算一次。'
     : standardCameraGuidance;
   el('side').closest('label').hidden = simple;
   el('real-target').closest('label').hidden = simple;
