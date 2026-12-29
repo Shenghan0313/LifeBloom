@@ -1,4 +1,4 @@
-import {LocalMotionCycle,PatchTracker} from './local-motion.mjs';
+import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=tracking-help';
 
 export function startLocalCamera({camera,el,reward,tell,showStats,exercise,running,pause,complete}) {
   const buffer = document.createElement('canvas');
@@ -56,20 +56,24 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     badge.textContent = `已标记 ${tracker.points.length} / 3`;
     tell(steps[tracker.points.length] || '三点已标记。腿保持平放，点页面下方的「开始计时」。');
   }
-  function interruption() {
+  function interruption(issue) {
     reward.update(false);
     cycle = null;
     lastGood = null;
     badge.textContent = '追踪不稳';
     toggle.disabled = !running();
     showStats(exercise.elapsed,exercise.count,'追踪不稳');
-    tell('请放平腿并稳住手机。仍无法恢复时，点「重新校准」重新选点。');
+    const hint = issue==='frame' ? '摄像头画面暂未更新。请检查预览是否还在动。' :
+      issue===1 ? '找不到 1 号腿部点。请选择袜口接缝、裤缝或明显花纹。' :
+      issue===2 || issue===3 ? `找不到 ${issue} 号背景点。请选择固定的桌角或柜门接缝，避开反光塑料。` :
+      '两个背景点无法稳定对齐。请让两个点都留在画面内，并选同一固定表面上相隔较远的角。';
+    tell(hint+'若持续出现，请点「重新校准」。');
   }
   function update() {
     if (done) return;
     const now = performance.now();
     if (camera.readyState<2 || camera.currentTime===videoTime) {
-      if (tracker.points.length===3 && now-lastFrame>350) interruption();
+      if (tracker.points.length===3 && now-lastFrame>350) interruption('frame');
       return;
     }
     lastFrame = now;
@@ -80,7 +84,8 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
       (pixels[i*4]*77+pixels[i*4+1]*150+pixels[i*4+2]*29)>>8);
     if (tracker.points.length!==3) return;
     const displacement = tracker.update(gray);
-    if (displacement===null) {interruption();return;}
+    if (displacement===null) {interruption(tracker.issue);return;}
+    const recovered = badge.textContent === '追踪不稳';
     drawMarkers();
     badge.textContent = running() ? '局部追踪' : '已标记 3 / 3';
     toggle.disabled = false;
@@ -88,6 +93,10 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
       cycle = null;
       lastGood = null;
       if (now<restUntil) showStats(exercise.elapsed,exercise.count,'休息',(restUntil-now)/1000);
+      if (!running() && recovered) {
+        showStats(exercise.elapsed,exercise.count,'待开始');
+        tell('三个点已恢复追踪。请保持腿平放，点「开始计时」。');
+      }
       return;
     }
     const holdMs = Math.min(60,Math.max(1,Number(el('real-hold').value)||5))*1000;

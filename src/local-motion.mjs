@@ -69,13 +69,18 @@ export class PatchTracker {
   }
 
   match(frame,point) {
-    let best, score = Infinity;
+    let best, score = Infinity, distance = Infinity;
     for (let y=point.y-9;y<=point.y+9;y++) {
       for (let x=point.x-9;x<=point.x+9;x++) {
         const patch = this.patch(frame,x,y);
         if (!patch) continue;
         const difference = patch.reduce((sum,value,i)=>sum+Math.abs(value-point.values[i]),0)/patch.length;
-        if (difference<score) {score = difference;best = {x,y};}
+        const offset = (x-point.x)**2 + (y-point.y)**2;
+        if (difference<score || (difference===score && offset<distance)) {
+          score = difference;
+          distance = offset;
+          best = {x,y};
+        }
       }
     }
     if (score>18 || !best) return null;
@@ -83,14 +88,22 @@ export class PatchTracker {
   }
 
   update(frame) {
+    this.issue = null;
     if (this.points.length!==3) return null;
     const found = this.points.map(point=>this.match(frame,point));
-    if (found.some(point=>!point)) return null;
+    const missing = found.findIndex(point=>!point);
+    if (missing!==-1) {
+      this.issue = missing+1;
+      return null;
+    }
     const [target,first,second] = found.map(({x,y},i)=>({
       x:x-this.points[i].originX,y:y-this.points[i].originY,
     }));
     const shiftX = (first.x+second.x)/2, shiftY = (first.y+second.y)/2;
-    if (Math.hypot(first.x-second.x,first.y-second.y)>4 || Math.hypot(shiftX,shiftY)>14) return null;
+    if (Math.hypot(first.x-second.x,first.y-second.y)>4 || Math.hypot(shiftX,shiftY)>14) {
+      this.issue = 'background';
+      return null;
+    }
     for (const [i,point] of found.entries()) Object.assign(this.points[i],point);
     return Math.hypot(target.x-shiftX,target.y-shiftY)/this.width;
   }
