@@ -1,6 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
-import {startLocalCamera} from './local-camera.mjs';
+import {startLocalCamera} from './local-camera.mjs?v=zh-camera';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -593,14 +593,18 @@ async function startCamera() {
     }
     const facing = track.getSettings().facingMode;
     const lens = facing==='environment' ? '后置' : facing==='user' ? '前置' : selected==='environment' ? '已请求后置' : '方向未知';
-    el('camera-source').textContent = `当前输入：${lens} · ${track.label || '未命名摄像头'}`;
+    const cameraNumber = track.label.match(/\bcamera\s*(\d+)/i)?.[1];
+    el('camera-source').textContent = `当前使用：${lens}摄像头${cameraNumber===undefined ? '' : '（编号 '+cameraNumber+'）'}`;
     el('switch-camera').hidden = false;
     navigator.mediaDevices.enumerateDevices().then(devices=>{
       if (attempt !== run) return;
       const picker = el('camera-side');
       for (const option of [...picker.options].slice(2)) option.remove();
       for (const [index,device] of devices.filter(device=>device.kind==='videoinput' && device.deviceId).entries()) {
-        picker.add(new Option(device.label || `摄像头 ${index+1}`,`device:${device.deviceId}`));
+        const direction = /front|facing user|前置/i.test(device.label) ? '前置' :
+          /back|rear|environment|后置/i.test(device.label) ? '后置' : '';
+        const number = device.label.match(/\bcamera\s*(\d+)/i)?.[1] ?? index+1;
+        picker.add(new Option(`${direction}摄像头（编号 ${number}）`,`device:${device.deviceId}`));
       }
       if ([...picker.options].some(option=>option.value===selected)) picker.value = selected;
     }).catch(()=>{});

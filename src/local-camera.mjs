@@ -5,11 +5,33 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
   buffer.width = 160;
   buffer.height = Math.max(48,Math.round(160*camera.videoHeight/camera.videoWidth));
   const ctx = buffer.getContext('2d',{willReadFrequently:true});
-  const steps = ['平放腿后点预览里的袜口或腿部纹理。','点第一个静止背景，例如床沿接缝。','点第二个静止背景，和第一个点分开。'];
+  const steps = [
+    '第 1 步：腿平放。用手指点预览小窗里的袜口边缘或裤缝。',
+    '第 2 步：点预览小窗里一个固定的角，例如柜门接缝。',
+    '第 3 步：再点一个固定的角，与上一个点拉开距离。',
+  ];
   let tracker, cycle, gray, restUntil = 0, done = false, lastGood = null, videoTime = -1;
   let lastFrame = performance.now();
   const toggle = el('real-toggle');
   const badge = el('pose-status');
+  const markers = el('skeleton');
+  const markerContext = markers.getContext('2d');
+  function drawMarkers() {
+    markers.width = buffer.width;
+    markers.height = buffer.height;
+    markers.style.height = `${camera.clientHeight}px`;
+    tracker.points.forEach((point,index)=>{
+      markerContext.beginPath();
+      markerContext.arc(point.x,point.y,6,0,Math.PI*2);
+      markerContext.fillStyle = index===0 ? '#af5364' : '#214b3e';
+      markerContext.fill();
+      markerContext.fillStyle = '#fff';
+      markerContext.font = 'bold 8px sans-serif';
+      markerContext.textAlign = 'center';
+      markerContext.textBaseline = 'middle';
+      markerContext.fillText(String(index+1),point.x,point.y);
+    });
+  }
   function reset() {
     pause();
     reward.update(false);
@@ -17,7 +39,8 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     cycle = null;
     lastGood = null;
     toggle.disabled = true;
-    badge.textContent = '待标记';
+    badge.textContent = '已标记 0 / 3';
+    drawMarkers();
     tell(steps[0]);
   }
   function mark(event) {
@@ -29,7 +52,9 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
       tell('请选择纹理清楚、远离边缘且与前一个点分开的位置。');
       return;
     }
-    tell(steps[tracker.points.length] || '已标记初始位置，稳住手机后点「开始计时」。');
+    drawMarkers();
+    badge.textContent = `已标记 ${tracker.points.length} / 3`;
+    tell(steps[tracker.points.length] || '三点已标记。腿保持平放，点页面下方的「开始计时」。');
   }
   function interruption() {
     reward.update(false);
@@ -56,7 +81,8 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     if (tracker.points.length!==3) return;
     const displacement = tracker.update(gray);
     if (displacement===null) {interruption();return;}
-    badge.textContent = '局部追踪';
+    drawMarkers();
+    badge.textContent = running() ? '局部追踪' : '已标记 3 / 3';
     toggle.disabled = false;
     if (!running() || now<restUntil) {
       cycle = null;
@@ -97,6 +123,8 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
   return {reset,stop(){
     clearInterval(timer);
     camera.removeEventListener('click',mark);
+    markers.style.height = '';
+    markerContext.clearRect(0,0,markers.width,markers.height);
     el('preview').classList.remove('local-preview');
   }};
 }

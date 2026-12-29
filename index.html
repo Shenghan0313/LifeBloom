@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Life Bloom</title><link rel="stylesheet" href="./src/style.css?v=mode-cards"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Life Bloom</title><link rel="stylesheet" href="./src/style.css?v=zh-camera"></head>
 <body><main>
 <header class="hero">
 <div><p>直腿抬高训练</p><h1>Life Bloom</h1></div>
@@ -46,7 +46,7 @@
 <ol id="demo-stages" class="demo-stages"></ol>
 </div>
 <div id="camera-controls" hidden>
-<label>导入奖励视频 <input id="reward-file" type="file" accept="video/*"></label>
+<label for="reward-file" class="file-picker">选择奖励视频<input id="reward-file" type="file" accept="video/*"></label>
 <p id="reward-status" role="status"></p>
 <label>训练次数 <input id="real-reps" type="number" min="1" max="100" value="10"> 次</label>
 <label>休息时间 <input id="real-rest" type="number" min="0" max="120" value="3"> 秒</label>
@@ -91,5 +91,5 @@
 <details id="debug" hidden><summary>开发者调试</summary><button id="orientation">读取手机姿态</button><pre id="diagnostics"></pre></details>
 </main>
 <script defer src="./vendor/gsap.min.js"></script>
-<script type="module" src="./src/app.mjs?v=mode-cards"></script></body></html>
+<script type="module" src="./src/app.mjs?v=zh-camera"></script></body></html>
 

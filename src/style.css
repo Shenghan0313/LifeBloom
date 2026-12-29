@@ -145,6 +145,9 @@ details{border:1px solid var(--line)}
 .tracking-modes strong,.tracking-modes small{display:block}
 .tracking-modes small{color:var(--muted);font-size:.84rem}
 #camera-controls input[type="file"]{display:block;max-width:100%;margin-top:4px}
+#camera-controls .file-picker{position:relative;display:inline-flex;align-items:center;min-height:46px;padding:7px 12px;border:1px solid #537561;border-radius:10px;background:var(--paper);cursor:pointer}
+#camera-controls .file-picker input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.file-picker:focus-within{outline:3px solid #ac672f;outline-offset:3px}
 @media (max-width:480px){
   .hero{border-radius:17px}
   .mode-switch button{padding:9px 6px;text-align:center;min-height:58px}
