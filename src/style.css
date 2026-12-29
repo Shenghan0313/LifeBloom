@@ -164,3 +164,10 @@ details{border:1px solid var(--line)}
 .training-view #skeleton{object-fit:contain}
 .training-view .stage:has(#reward-video:not([hidden])){min-height:160px}
 #calibration-card button{padding-inline:3px;width:100%;white-space:nowrap}
+
+.training-view .stage{
+  min-width:0;
+  aspect-ratio:4 / 3;
+  background:#101b17 url("../assets/bloom-cover.webp") center / contain no-repeat;
+}
+.training-view #flower{position:static;height:auto;aspect-ratio:4 / 3;object-fit:contain}
