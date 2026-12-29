@@ -137,6 +137,13 @@ details{border:1px solid var(--line)}
 #pose-status{position:relative;padding:3px 5px;background:#172e25;color:white;font-size:.72rem}
 #preview.local-preview{width:min(68%,260px)}
 #preview.local-preview video{cursor:crosshair}
+.tracking-modes{margin:0 0 14px;padding:0;border:0;min-width:0}
+.tracking-modes legend{font-weight:700;margin-bottom:4px}
+.tracking-modes label{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer}
+.tracking-modes label:has(input:checked){border-color:var(--green);background:#e4eddf}
+.tracking-modes input{width:19px;height:19px;flex-shrink:0;accent-color:var(--green)}
+.tracking-modes strong,.tracking-modes small{display:block}
+.tracking-modes small{color:var(--muted);font-size:.84rem}
 #camera-controls input[type="file"]{display:block;max-width:100%;margin-top:4px}
 @media (max-width:480px){
   .hero{border-radius:17px}

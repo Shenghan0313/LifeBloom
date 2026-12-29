@@ -569,7 +569,7 @@ async function startCamera() {
   const attempt = ++run;
   el('start').disabled = true;
   el('camera-side').disabled = true;
-  const simple = el('tracking-mode').value==='local';
+  const simple = isLocalTracking();
   el('tracking-mode').disabled = true;
   const selected = el('camera-side').value;
   let step = '摄像头';
@@ -685,14 +685,19 @@ async function startCamera() {
 }
 el('start').onclick = startCamera;
 const standardCameraGuidance = el('camera-guidance').textContent;
-el('tracking-mode').onchange = ()=>{
-  const simple = el('tracking-mode').value==='local';
+function isLocalTracking() {
+  return el('tracking-mode').querySelector('input:checked')?.value==='local';
+}
+function updateTrackingMode() {
+  const simple = isLocalTracking();
   el('camera-guidance').textContent = simple
     ? '对准一条腿和床沿。开摄像头后，平放腿，依次点一个腿部纹理点和两个静止背景点。'
     : standardCameraGuidance;
   el('side').closest('label').hidden = simple;
   el('real-target').closest('label').hidden = simple;
-};
+}
+el('tracking-mode').addEventListener('change',updateTrackingMode);
+updateTrackingMode();
 el('switch-camera').onclick = ()=>{
   exercising = false;
   stopCamera();

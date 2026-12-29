@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Life Bloom</title><link rel="stylesheet" href="./src/style.css?v=local-mode"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Life Bloom</title><link rel="stylesheet" href="./src/style.css?v=mode-cards"></head>
 <body><main>
 <header class="hero">
 <div><p>直腿抬高训练</p><h1>Life Bloom</h1></div>
@@ -14,7 +14,11 @@
 <section id="session" hidden>
 <h2 id="mode"></h2>
 <div id="camera-entry" hidden>
-<label>识别模式 <select id="tracking-mode"><option value="standard">标准训练 · 固定机位</option><option value="local">简易激励 · 手持局部</option></select></label>
+<fieldset id="tracking-mode" class="tracking-modes">
+<legend>识别模式</legend>
+<label><input type="radio" name="tracking-mode" value="local" checked><span><strong>简易激励</strong><small>手持手机，只拍一条腿</small></span></label>
+<label><input type="radio" name="tracking-mode" value="standard"><span><strong>标准训练</strong><small>固定机位，双侧髋、膝、踝入镜</small></span></label>
+</fieldset>
 <p id="camera-guidance">将摄像头固定在床侧，画面需包含双侧髋、膝和踝。双腿平放完成校准，再点「开始计时」。抬腿达标时播放视频。</p>
 <label>摄像头 <select id="camera-side"><option value="environment">仅后置</option><option value="user" selected>优先前置 / 电脑</option></select></label>
 <button id="start">开启摄像头</button> <button id="switch-camera" hidden>切换摄像头</button>
@@ -87,5 +91,5 @@
 <details id="debug" hidden><summary>开发者调试</summary><button id="orientation">读取手机姿态</button><pre id="diagnostics"></pre></details>
 </main>
 <script defer src="./vendor/gsap.min.js"></script>
-<script type="module" src="./src/app.mjs?v=local-mode"></script></body></html>
+<script type="module" src="./src/app.mjs?v=mode-cards"></script></body></html>
 
