@@ -118,16 +118,20 @@ export class PatchTracker {
   }
 
   updateRegion(frame) {
-    const [left,right,...legs] = this.points;
-    const a = this.match(frame,left), b = this.match(frame,right);
+    const background = this.points.slice(0,this.backgroundCount);
+    const legs = this.points.slice(this.backgroundCount);
     this.issue = 'background';
-    if (!a || !b) return null;
-    const ax = a.x-left.originX, ay = a.y-left.originY;
-    const bx = b.x-right.originX, by = b.y-right.originY;
-    if (Math.hypot(ax-bx,ay-by)>4 || Math.hypot(ax+bx,ay+by)>28) return null;
-    Object.assign(left,a);
-    Object.assign(right,b);
-    const shiftX = (ax+bx)/2, shiftY = (ay+by)/2;
+    const anchors = background.flatMap(point=>{
+      const match = this.match(frame,point);
+      return match ? [{point,match,x:match.x-point.originX,y:match.y-point.originY}] : [];
+    });
+    const stable = anchors.map(point=>anchors.filter(other=>
+      Math.hypot(point.x-other.x,point.y-other.y)<=4)).sort((a,b)=>b.length-a.length)[0];
+    if (!stable || stable.length<3 || stable.length<=anchors.length/2) return null;
+    const shiftX = stable.reduce((sum,p)=>sum+p.x,0)/stable.length;
+    const shiftY = stable.reduce((sum,p)=>sum+p.y,0)/stable.length;
+    if (Math.hypot(shiftX,shiftY)>14) return null;
+    stable.forEach(({point,match})=>Object.assign(point,match));
     const matches = legs.flatMap(point=>{
       const match = this.match(frame,point) ?? this.match(frame,point,19);
       if (!match) return [];

@@ -1,4 +1,4 @@
-import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=auto-leg';
+import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=background-consensus';
 
 export function startLocalCamera({camera,el,reward,tell,showStats,exercise,running,pause,complete}) {
   const buffer = document.createElement('canvas');
@@ -18,13 +18,13 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     tracker.points.forEach((point,index)=>{
       markerContext.beginPath();
       markerContext.arc(point.x,point.y,6,0,Math.PI*2);
-      markerContext.fillStyle = index>=2 ? '#af5364' : '#214b3e';
+      markerContext.fillStyle = index>=tracker.backgroundCount ? '#af5364' : '#214b3e';
       markerContext.fill();
       markerContext.fillStyle = '#fff';
       markerContext.font = 'bold 8px sans-serif';
       markerContext.textAlign = 'center';
       markerContext.textBaseline = 'middle';
-      markerContext.fillText(index<2 ? String(index+1) : '',point.x,point.y);
+      markerContext.fillText('',point.x,point.y);
     });
   }
   function reset() {
@@ -59,7 +59,10 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
       }
       return added;
     };
-    if (!pick(.10,.28,.2,.8,1) || !pick(.72,.90,.2,.8,1) || pick(.40,.60,.30,.78,4)<3) {
+    const left = pick(.08,.28,.12,.86,3);
+    const right = pick(.72,.92,.12,.86,3);
+    tracker.backgroundCount = left+right;
+    if (!left || !right || left+right<3 || pick(.40,.60,.30,.78,4)<3) {
       tracker.points.length = 0;
       tell('自动校准暂未找到足够的纹理。请让腿靠画面中央，左右留出清楚的固定背景。');
       return;
@@ -77,7 +80,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     showStats(exercise.elapsed,exercise.count,'追踪不稳');
     const hint = issue==='frame' ? '摄像头画面暂未更新。请检查预览是否还在动。' :
       issue==='leg' ? '腿部追踪中断。请让腿留在画面中央，放平后可重新校准。' :
-      '两个背景点无法稳定对齐。请让两个点都留在画面内，并选同一固定表面上相隔较远的角。';
+      '固定背景不足或画面变化过大。请把镜头稍微拉远，让腿两侧留出固定背景。';
     tell(hint+'若持续出现，请点「重新校准」。');
   }
   function update() {
