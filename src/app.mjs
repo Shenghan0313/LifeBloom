@@ -1,6 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
-import {startLocalCamera} from './local-camera.mjs?v=leg-search';
+import {startLocalCamera} from './local-camera.mjs?v=auto-leg';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -695,7 +695,7 @@ function isLocalTracking() {
 function updateTrackingMode() {
   const simple = isLocalTracking();
   el('camera-guidance').textContent = simple
-    ? '对准一条腿和床沿。开摄像头后，平放腿，依次点一个腿部纹理点和两个静止背景点。'
+    ? '腿平放并对准画面中央，左右留出固定背景。开启摄像头后自动校准。'
     : standardCameraGuidance;
   el('side').closest('label').hidden = simple;
   el('real-target').closest('label').hidden = simple;

@@ -95,6 +95,7 @@ export class PatchTracker {
   }
 
   update(frame) {
+    if (this.points.length>=5) return this.updateRegion(frame);
     this.issue = null;
     if (this.points.length!==3) return null;
     const found = this.points.map((point,index)=>
@@ -114,5 +115,31 @@ export class PatchTracker {
     }
     for (const [i,point] of found.entries()) Object.assign(this.points[i],point);
     return Math.hypot(target.x-shiftX,target.y-shiftY)/this.width;
+  }
+
+  updateRegion(frame) {
+    const [left,right,...legs] = this.points;
+    const a = this.match(frame,left), b = this.match(frame,right);
+    this.issue = 'background';
+    if (!a || !b) return null;
+    const ax = a.x-left.originX, ay = a.y-left.originY;
+    const bx = b.x-right.originX, by = b.y-right.originY;
+    if (Math.hypot(ax-bx,ay-by)>4 || Math.hypot(ax+bx,ay+by)>28) return null;
+    Object.assign(left,a);
+    Object.assign(right,b);
+    const shiftX = (ax+bx)/2, shiftY = (ay+by)/2;
+    const matches = legs.flatMap(point=>{
+      const match = this.match(frame,point) ?? this.match(frame,point,19);
+      if (!match) return [];
+      Object.assign(point,match);
+      return [{x:match.x-point.originX-shiftX,y:match.y-point.originY-shiftY}];
+    });
+    this.issue = 'leg';
+    const agreement = matches.map(point=>matches.filter(other=>
+      Math.hypot(point.x-other.x,point.y-other.y)<=5)).sort((a,b)=>b.length-a.length)[0];
+    if (!agreement || agreement.length<Math.floor(legs.length/2)+1) return null;
+    this.issue = null;
+    return Math.hypot(agreement.reduce((sum,p)=>sum+p.x,0),
+      agreement.reduce((sum,p)=>sum+p.y,0))/(agreement.length*this.width);
   }
 }
