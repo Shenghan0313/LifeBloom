@@ -1,4 +1,4 @@
-import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=tracking-help';
+import {LocalMotionCycle,PatchTracker} from './local-motion.mjs?v=shared-frame';
 
 export function startLocalCamera({camera,el,reward,tell,showStats,exercise,running,pause,complete}) {
   const buffer = document.createElement('canvas');
@@ -49,7 +49,9 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,runni
     const x = Math.floor((event.clientX-rect.left)*buffer.width/rect.width);
     const y = Math.floor((event.clientY-rect.top)*buffer.height/rect.height);
     if (!tracker.add(gray,x,y)) {
-      tell('请选择纹理清楚、远离边缘且与前一个点分开的位置。');
+      tell(tracker.calibrationIssue
+        ? `选点时已找不到 ${tracker.calibrationIssue} 号点。请把镜头移回原位置，或点「重新校准」。`
+        : '请选择纹理清楚、远离边缘且与已选点分开的位置。');
       return;
     }
     drawMarkers();

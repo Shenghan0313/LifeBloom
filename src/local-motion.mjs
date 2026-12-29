@@ -61,9 +61,16 @@ export class PatchTracker {
   }
 
   add(frame,x,y) {
+    this.calibrationIssue = 0;
     const values = this.patch(frame,x,y);
     if (!values || Math.max(...values)-Math.min(...values)<35) return false;
-    if (this.points.some(point=>Math.hypot(x-point.x,y-point.y)<16)) return false;
+    const aligned = this.points.map(point=>this.match(frame,point));
+    this.calibrationIssue = aligned.findIndex(point=>!point)+1;
+    if (this.calibrationIssue) return false;
+    if (aligned.some(point=>Math.hypot(x-point.x,y-point.y)<16)) return false;
+    aligned.forEach(({x,y},i)=>{
+      this.points[i] = {x,y,originX:x,originY:y,values:this.patch(frame,x,y)};
+    });
     this.points.push({x,y,originX:x,originY:y,values});
     return true;
   }
