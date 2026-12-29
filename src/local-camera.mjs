@@ -6,7 +6,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,showF
   buffer.height = Math.max(48,Math.round(160*camera.videoHeight/camera.videoWidth));
   const ctx = buffer.getContext('2d',{willReadFrequently:true});
   let tracker, cycle, gray, restUntil = 0, done = false, lastGood = null, videoTime = -1;
-  let lastFrame = performance.now(), calibrateAt;
+  let lastFrame = performance.now(), calibrateAt, lostAt = null;
   const toggle = el('real-toggle');
   const badge = el('pose-status');
   const markers = el('skeleton');
@@ -34,6 +34,7 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,showF
     tracker = new PatchTracker(buffer.width,buffer.height);
     cycle = null;
     lastGood = null;
+    lostAt = null;
     toggle.disabled = true;
     calibrateAt = performance.now()+800;
     badge.textContent = '自动校准中';
@@ -73,9 +74,11 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,showF
     tell('校准完成。保持腿平放，点「开始计时」。');
   }
   function interruption(issue) {
+    const now = performance.now();
+    lostAt ??= now;
     reward.update(false);
     showFlower(0);
-    cycle = null;
+    if (now-lostAt>450) cycle = null;
     lastGood = null;
     badge.textContent = '追踪不稳';
     toggle.disabled = !running();
@@ -101,6 +104,16 @@ export function startLocalCamera({camera,el,reward,tell,showStats,exercise,showF
     if (tracker.points.length===0) {calibrate(now);return;}
     const displacement = tracker.update(gray);
     if (displacement===null) {interruption(tracker.issue);return;}
+    if (lostAt!==null) {
+      const resumed = cycle && now-lostAt<=450 &&
+        (cycle.phase==='ready' ||
+          ((cycle.phase==='hold' || cycle.phase==='return') && displacement>=cycle.activation));
+      if (resumed) {
+        if (cycle.reachedAt!==null) cycle.reachedAt += now-cycle.last;
+        cycle.last = now-1;
+      } else cycle = null;
+      lostAt = null;
+    }
     const recovered = badge.textContent === '追踪不稳';
     drawMarkers();
     badge.textContent = running() ? '局部追踪' : '自动校准完成';

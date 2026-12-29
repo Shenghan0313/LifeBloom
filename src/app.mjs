@@ -1,6 +1,6 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
 import {VideoReward} from './reward.mjs';
-import {startLocalCamera} from './local-camera.mjs?v=reward-layout';
+import {startLocalCamera} from './local-camera.mjs?v=tracking-recover';
 
 const el = id => document.getElementById(id);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
