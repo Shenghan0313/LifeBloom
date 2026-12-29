@@ -1,7 +1,37 @@
 import {joints,measure,flowerTime,Trial,alternatingProgress,demoPose,demoSeconds,CameraExercise} from './core.mjs';
+import {VideoReward} from './reward.mjs';
 
 const el = id => document.getElementById(id);
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function animateEntrance(targets, duration) {
+  const gsap = window.gsap;
+  if (!gsap || reducedMotion.matches) return;
+  gsap.fromTo(targets, {opacity:0,y:10}, {
+    opacity:1,y:0,duration,ease:'power2.out',stagger:.055,
+    overwrite:true,clearProps:'opacity,transform',
+  });
+}
+
+animateEntrance('.hero > div, .mode-switch button', .32);
 const flower = el('flower'), camera = el('camera'), canvas = el('skeleton');
+const rewardVideo = el('reward-video');
+const reward = new VideoReward(rewardVideo,()=>rewardMessage('无法自动播放。请重新选择可在本机播放的视频。'));
+let rewardUrl, restUntil = 0, trainingComplete = false;
+function rewardMessage(message) {
+  if (el('reward-status').textContent!==message) el('reward-status').textContent = message;
+}
+rewardVideo.addEventListener('ended',()=>rewardMessage('奖励视频已播完。'));
+rewardVideo.addEventListener('error',()=>rewardMessage('无法读取视频。请尝试浏览器支持的 MP4 文件。'));
+el('reward-file').onchange = event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  reward.update(false);
+  if (rewardUrl) URL.revokeObjectURL(rewardUrl);
+  rewardUrl = URL.createObjectURL(file);
+  rewardVideo.src = rewardUrl;
+  rewardMessage(file.name);
+};
 const flowerCanvas = flower.getContext('2d');
 const flowerSheets = Array.from({length:12},()=>new Image());
 const flowerDuration = 12, flowerFrames = 144, flowerColumns = 4, framesPerSheet = 12;
@@ -161,6 +191,7 @@ el('flower-retry').onclick = ()=>loadFlowerFrames(true);
 loadFlowerFrames();
 
 function stopCamera() {
+  reward.update(false);
   run++;
   cancelAnimationFrame(frame);
   clearInterval(staleTimer);
@@ -185,8 +216,11 @@ function selectMode(next) {
   if (mode==='real') saveCameraExercise();
   stopCamera();
   mode = next;
+  rewardVideo.hidden = next!=='real';
+  flower.hidden = next==='real';
   for (const name of ['demo','sim','real']) el(name).setAttribute('aria-pressed',String(name===next));
   el('session').hidden = !next;
+  if (next) animateEntrance(el('session'), .24);
   el('camera-controls').hidden = next !== 'real';
   el('camera-entry').hidden = next !== 'real';
   el('sim-controls').hidden = next !== 'sim';
@@ -219,6 +253,11 @@ function selectMode(next) {
     frame = requestAnimationFrame(simulate);
   }
   if (next === 'real') {
+    restUntil = 0;
+    trainingComplete = false;
+    if (!rewardUrl) rewardVideo.src = './assets/flower-4-16.mp4';
+    else if (rewardVideo.readyState) rewardVideo.currentTime = 0;
+    rewardMessage(rewardUrl ? el('reward-file').files[0]?.name || '本地视频' : '使用内置花朵视频');
     const handheld = navigator.userAgentData?.mobile ||
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
@@ -378,11 +417,14 @@ function resetCalibration() {
 el('side').onchange = resetCalibration;
 el('zero').onclick = resetCalibration;
 el('real-target').onchange = el('real-hold').oninput = ()=>{
+  reward.update(false);
   exercise?.update(null,performance.now());
   seekFlower(0);
 };
 el('real-toggle').onclick = ()=>{
+  if (trainingComplete) return;
   exercising = !exercising;
+  if (!exercising) reward.update(false);
   exerciseStarted ??= Date.now();
   exercise.update(null,performance.now());
   el('real-toggle').textContent = exercising ? '暂停计时' : '继续计时';
@@ -390,6 +432,8 @@ el('real-toggle').onclick = ()=>{
 };
 
 function invalidate(reason) {
+  reward.update(false);
+  el('pose-status').textContent = '待识别';
   filtered = undefined;
   samples = [];
   el('angle').textContent = '—';
@@ -455,23 +499,50 @@ function processPose(image,world,time) {
       raw = metrics.elevation-baseline.angle;
       filtered = filtered === undefined ? raw : filtered+.24*(raw-filtered);
       el('angle').textContent = `${Math.round(Math.max(0,filtered))}° 估算`;
-      el('real-toggle').disabled = false;
+      el('real-toggle').disabled = trainingComplete;
+      el('pose-status').textContent = `${Math.round(Math.max(0,filtered))}° · 已识别`;
       if (exercising) {
         const target = Number(el('real-target').value);
         const reliableAngle = Math.max(0,filtered);
+        if (time < restUntil) {
+          reward.update(false);
+          showStats(exercise.elapsed,exercise.count,'休息',(restUntil-time)/1000);
+          tell('组内休息，请将腿放平。');
+          return;
+        }
+        const qualified = raw>=target && reliableAngle>=target;
+        reward.update(qualified);
+        el('pose-status').textContent = `${Math.round(reliableAngle)}° · ${qualified ? '达标' : '未达标'}`;
         const previousCount = exercise.count;
         const seconds = Math.min(60,Math.max(1,Number(el('real-hold').value)||5));
-        exercise.update(reliableAngle,time,target,seconds);
-        seekFlower(exercise.count!==previousCount ? 0 : reliableAngle,target);
-        const phase = !exercise.armed ? '请先平放' : exercise.ready ? '放下' : reliableAngle>=target ? '保持' : '抬高';
+        exercise.update(qualified ? reliableAngle : Math.min(reliableAngle,target-.01),time,target,seconds);
+        if (exercise.count!==previousCount) {
+          const goal = Math.min(100,Math.max(1,Math.floor(Number(el('real-reps').value)||10)));
+          const rest = Math.min(120,Math.max(0,Number(el('real-rest').value)||0));
+          if (exercise.count>=goal) {
+            reward.update(false);
+            trainingComplete = true;
+            exercising = false;
+            el('real-toggle').disabled = true;
+            el('real-toggle').textContent = '已完成';
+            showStats(exercise.elapsed,exercise.count,'已完成');
+            tell('已完成设定次数，请点击「结束测试」保存记录。');
+            return;
+          }
+          if (rest>0) {
+            restUntil = time+rest*1000;
+            exercise.update(null,time,target,seconds);
+          }
+        }
+        const phase = !exercise.armed ? '请先平放' : exercise.ready ? '放下' : qualified ? '保持' : '抬高';
         showStats(exercise.elapsed,exercise.count,phase,phase==='保持' ? exercise.remaining : null);
         tell(phase==='请先平放' ? '请先将训练侧腿放平，再开始抬高。' :
           phase==='放下' ? '保持完成，请缓慢放下。' :
           phase==='保持' ? '已达目标，请保持。' : '缓慢抬高至目标角度。');
       } else {
-        if (!exerciseStarted) seekFlower(Math.max(0,filtered),Number(el('real-target').value));
-        showStats(exercise.elapsed,exercise.count,exerciseStarted ? '已暂停' : '已校准');
-        tell(exerciseStarted ? '计时已暂停。' : '校准完成。可先抬腿看花朵开合，点「开始计时」后记录次数。');
+        showStats(exercise.elapsed,exercise.count,trainingComplete ? '已完成' : exerciseStarted ? '已暂停' : '已校准');
+        tell(trainingComplete ? '已完成设定次数，请点击「结束测试」保存记录。' :
+          exerciseStarted ? '计时已暂停。' : '校准完成。点「开始计时」，抬腿达标时播放视频。');
       }
     }
   }
@@ -552,7 +623,7 @@ async function startCamera() {
     lastInference = performance.now();
     lastDebug = -Infinity;
     staleTimer = setInterval(()=>{
-      if (performance.now()-lastInference>450) {
+      if (performance.now()-lastInference>350) {
         overlay();
         invalidate('摄像头画面或识别已中断。');
         el('diagnostics').textContent = '摄像头画面或识别已中断。';

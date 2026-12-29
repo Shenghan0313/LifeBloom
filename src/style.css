@@ -26,3 +26,119 @@ button{cursor:pointer} button:disabled{opacity:.5;cursor:default} .mode-switch b
 #debug[open]~*{min-width:0} body:has(#debug[open]) #preview{width:min(56%,300px)} .readout{display:flex;align-items:center;gap:14px}  label{display:block;margin:8px 0} #slider{display:block;width:100%;height:42px;accent-color:#426f54} input[type=number]{width:85px} details{margin-top:14px} summary{cursor:pointer} pre{overflow:auto;max-height:420px;font-size:.85rem} #flower-error:empty{display:none} :focus-visible{outline:3px solid #ac672f;outline-offset:3px}
 
 
+
+/* Keep camera setup and live feedback visually distinct on small screens. */
+#camera-entry,#camera-controls,#sim-controls{
+  padding:14px;
+  margin:12px 0;
+  border:1px solid #d3ddce;
+  border-radius:14px;
+  background:#fffcf4;
+}
+#camera-entry>p:first-child,#camera-source{margin:0 0 8px}
+#camera-source:not(:empty){margin:8px 0 0;font-size:.875rem;color:#385448}
+#camera-source:empty,#status:empty{display:none}
+#status:not(:empty){
+  margin:8px 0 12px;
+  padding:8px 12px;
+  border-inline-start:3px solid #537561;
+  background:#e8eee3;
+  border-radius:6px;
+}
+.readout strong{font-size:1.15rem}
+@media (max-width:480px){
+  #preview{width:46%}
+  .live-stats strong{overflow-wrap:anywhere}
+  #camera-entry select{max-width:100%}
+}
+
+:root{
+  --ink:#192b25;
+  --muted:#52645a;
+  --paper:#fcfaf6;
+  --line:#deded3;
+  --green:#214b3e;
+  --rose:#eab49f;
+  color:var(--ink);
+  background:#f3f0ea;
+}
+main{max-width:1000px;padding:clamp(14px,4vw,42px)}
+.hero{
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  align-items:center;
+  min-height:clamp(178px,35vw,340px);
+  padding:clamp(22px,6vw,60px);
+  overflow:hidden;
+  border-radius:24px;
+  color:#fff8ee;
+  background:#152921;
+}
+.hero::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(90deg,#152921 17%,#152921e6 39%,#15292100 88%);
+}
+.hero img{
+  position:absolute;
+  z-index:-2;
+  inset:0 0 0 auto;
+  width:70%;
+  height:100%;
+  object-fit:cover;
+  object-position:72% 46%;
+}
+.hero p{color:#f0c3ae;font-weight:600;letter-spacing:.1em}
+.hero h1{
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(2.85rem,9vw,6rem);
+  font-weight:400;
+  line-height:1;
+  letter-spacing:-.055em;
+  margin-top:10px;
+}
+.notice{margin:12px 0;background:transparent;color:var(--muted);padding:0 2px;font-size:.875rem}
+.mode-switch{gap:9px;margin:18px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.mode-switch button{
+  text-align:left;
+  padding:14px;
+  min-height:75px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--paper);
+}
+.mode-switch button strong,.mode-switch button span{display:block}
+.mode-switch button span{margin-top:4px;color:var(--muted);font-size:.78rem}
+.mode-switch button[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
+.mode-switch button[aria-pressed="true"] span{color:#e4e9db}
+#session{
+  margin:0 0 20px;
+  padding:clamp(12px,3vw,25px);
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--paper);
+}
+#mode{margin:0 0 14px;font-size:clamp(1.15rem,3vw,1.5rem)}
+.training-view{gap:10px;grid-template-columns:minmax(0,1fr) minmax(86px,23%);min-height:clamp(228px,40vw,350px)}
+.stage{background:#101b17;border-radius:14px}
+.live-stats{gap:7px}
+.live-stats div{background:#e9ede3;border-radius:10px}
+.live-stats div:first-child{background:#dce6d8}
+.live-stats span{color:#43574b}
+#status:not(:empty){background:#edf0e7;border-inline-start-color:var(--green)}
+#camera-entry,#camera-controls,#sim-controls,details{background:#f5f4ed;border-color:var(--line)}
+details{border:1px solid var(--line)}
+.session-actions button{font-weight:600}
+.safety-note{background:#fbede6;border-color:#e0b5a4}
+#reward-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101b17}
+#pose-status{position:relative;padding:3px 5px;background:#172e25;color:white;font-size:.72rem}
+#camera-controls input[type="file"]{display:block;max-width:100%;margin-top:4px}
+@media (max-width:480px){
+  .hero{border-radius:17px}
+  .mode-switch button{padding:9px 6px;text-align:center;min-height:58px}
+  .mode-switch button span{display:none}
+  .training-view{gap:6px}
+}
